@@ -12,7 +12,7 @@
     "weather"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/prafullkherde/myRepo",
+  "homepage": "https://github.com/prafullkherde/weather-forecast",
   "private": true,
   "ignore": [
     "**/.*",

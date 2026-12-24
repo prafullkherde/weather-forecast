@@ -30,9 +30,9 @@ angular.module('myWeatherApp.services', ['ngResource'])
   //
   .factory('myWeatherMapService', function($resource) {
 
-    // API key is currently unused (work either with or without key)
-    var apiKey = '279b4be6d54c8bf6ea9b12275a567156';
-    var apiBaseUrl = 'http://api.openweathermap.org/data/2.5/';
+    // Configure this at runtime instead of committing credentials to the repository.
+    var apiKey = window.OPENWEATHER_API_KEY || '';
+    var apiBaseUrl = 'https://api.openweathermap.org/data/2.5/';
 
     return $resource(apiBaseUrl + ':path/:subPath?q=:location',
       {
