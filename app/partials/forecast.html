@@ -3,25 +3,28 @@
         <div class="row">
             <div class="col-xs-12">
                 <div>
-                    <form class="form-inline" role="form">
-						The Most Popular Cities In The World 
+                    <form class="form-inline" role="form" ng-submit="getForecastByLocation()">
+						<p>The most popular cities in the world</p>
                         <span class="btn-group" >
-                            <button ng-repeat="item in exampleLocationsGVar" ng-click="setLocation(item)" type="submit" class="btn btn-default">{{item}}</button>
+                            <button ng-repeat="item in exampleLocationsGVar" ng-click="setLocation(item)" type="button" class="btn btn-default">{{item}}</button>
                         </span>
-						</br>
-						</br>
+						<br><br>
                         <span class="form-group {{hasState}}">
                             <label class="sr-only" for="location">City</label>
-                            <input ng-model="location" required type="text" class="form-control" id="location" placeholder="Please enter your City">			
+                            <input ng-model="location" required type="text" class="form-control" id="location" placeholder="Please enter your city" autocomplete="address-level2">
 						</span>
-                        &nbsp;&nbsp;<button ng-click="getForecastByLocation(location)" type="submit" class="btn btn-primary">Search weather forcast for your City!</button> &nbsp;&nbsp;<button ng-click="location=''" type="submit" class="btn btn-primary">Clear</button>
+                        &nbsp;&nbsp;<button ng-disabled="loading" type="submit" class="btn btn-primary">Search weather forecast</button>
+                        &nbsp;&nbsp;<button ng-click="location=''; message=''; hasState=''" type="button" class="btn btn-default">Clear</button>
+                        <p class="status" ng-if="loading" role="status">Loading forecast...</p>
+                        <p class="text-danger" ng-if="error" role="alert">{{message}}</p>
+                        <p class="text-warning" ng-if="!error && message" role="alert">{{message}}</p>
                         
                     </form>
                 </div>
             </div>
         </div>
     </div>
-    <div class="weather-data" ng-show="true">
+    <div class="weather-data" ng-if="forecast && forecast.list">
         <div class="row">
             <div class="col-xs-12">
                 <div class="">

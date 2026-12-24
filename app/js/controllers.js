@@ -15,30 +15,44 @@ angular.module('myWeatherApp.controllers', [])
 
     $scope.message = '';
     $scope.hasState = '';
+    $scope.loading = false;
+    $scope.error = false;
 
     // Expose example locations to $scope
     $scope.exampleLocationsGVar = exampleLocationsGVar;    
-    $scope.iconBaseUrl = 'http://openweathermap.org/img/w/';
+    $scope.iconBaseUrl = 'https://openweathermap.org/img/w/';
 
-    // On initialization load data for first example entry
-    $scope.forecast = myWeatherMapService.queryForecastDaily({
-      location: exampleLocationsGVar[ 0 ]
-    });
+    function loadForecast(location) {
+      $scope.loading = true;
+      $scope.error = false;
+      var forecast = myWeatherMapService.queryForecastDaily({ location: location });
+      forecast.$promise.then(function() {
+        $scope.forecast = forecast;
+      }, function() {
+        $scope.forecast = null;
+        $scope.error = true;
+        $scope.message = 'Unable to load the forecast. Please try again.';
+      }).finally(function() {
+        $scope.loading = false;
+      });
+    }
+
+    // On initialization load data for the first example entry.
+    loadForecast(exampleLocationsGVar[0]);
 
     // Get forecast data for location as given in $scope.location
     $scope.getForecastByLocation = function() {
 
-      if ($scope.location == '' || $scope.location == undefined) {
+      $scope.location = ($scope.location || '').trim();
+      if (!$scope.location) {
         $scope.hasState = 'has-warning';
         $scope.message = 'Please provide a city';
+        $scope.error = false;
         return;
       }
 
       $scope.hasState = 'has-success';
-
-      $scope.forecast = myWeatherMapService.queryForecastDaily({
-        location: $scope.location
-      });
+      loadForecast($scope.location);
     };
 
     // Set $scope.location and execute search on API

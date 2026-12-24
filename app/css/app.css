@@ -5,6 +5,14 @@ body {
     padding-bottom: 180px;
 }
 
+.navbar-brand {
+    padding-left: 15px;
+}
+
+.status {
+    margin-top: 10px;
+}
+
 .weather.panel {
     /*font-weight: lighter !important;*/
 }

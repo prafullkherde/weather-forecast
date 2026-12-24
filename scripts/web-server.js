@@ -3,10 +3,12 @@
 var util = require('util'),
     http = require('http'),
     fs = require('fs'),
+    path = require('path'),
     url = require('url'),
     events = require('events');
 
 var DEFAULT_PORT = 8000;
+var STATIC_ROOT = path.resolve(__dirname, '..');
 
 function main(argv) {
   new HttpServer({
@@ -41,7 +43,7 @@ function HttpServer(handlers) {
 HttpServer.prototype.start = function(port) {
   this.port = port;
   this.server.listen(port);
-  util.puts('Http Server running at http://localhost:' + port + '/');
+  console.log('Http Server running at http://localhost:' + port + '/');
 };
 
 HttpServer.prototype.parseUrl_ = function(urlString) {
@@ -55,7 +57,7 @@ HttpServer.prototype.handleRequest_ = function(req, res) {
   if (req.headers['user-agent']) {
     logEntry += ' ' + req.headers['user-agent'];
   }
-  util.puts(logEntry);
+  console.log(logEntry);
   req.url = this.parseUrl_(req.url);
   var handler = this.handlers[req.method];
   if (!handler) {
@@ -87,18 +89,25 @@ StaticServlet.MimeMap = {
 
 StaticServlet.prototype.handleRequest = function(req, res) {
   var self = this;
-  var path = ('./' + req.url.pathname).replace('//','/').replace(/%(..)/g, function(match, hex){
-    return String.fromCharCode(parseInt(hex, 16));
-  });
-  var parts = path.split('/');
-  if (parts[parts.length-1].charAt(0) === '.')
-    return self.sendForbidden_(req, res, path);
-  fs.stat(path, function(err, stat) {
+  var requestedPath;
+  try {
+    requestedPath = decodeURIComponent(req.url.pathname);
+  } catch (error) {
+    return self.sendForbidden_(req, res, req.url.pathname);
+  }
+  var filePath = path.resolve(STATIC_ROOT, '.' + requestedPath);
+  if (filePath !== STATIC_ROOT && filePath.indexOf(STATIC_ROOT + path.sep) !== 0) {
+    return self.sendForbidden_(req, res, requestedPath);
+  }
+  var parts = requestedPath.split('/');
+  if (parts[parts.length - 1].charAt(0) === '.')
+    return self.sendForbidden_(req, res, requestedPath);
+  fs.stat(filePath, function(err, stat) {
     if (err)
-      return self.sendMissing_(req, res, path);
+      return self.sendMissing_(req, res, filePath);
     if (stat.isDirectory())
-      return self.sendDirectory_(req, res, path);
-    return self.sendFile_(req, res, path);
+      return self.sendDirectory_(req, res, filePath);
+    return self.sendFile_(req, res, filePath);
   });
 }
 
@@ -110,12 +119,12 @@ StaticServlet.prototype.sendError_ = function(req, res, error) {
   res.write('<title>Internal Server Error</title>\n');
   res.write('<h1>Internal Server Error</h1>');
   res.write('<pre>' + escapeHtml(util.inspect(error)) + '</pre>');
-  util.puts('500 Internal Server Error');
-  util.puts(util.inspect(error));
+  console.error('500 Internal Server Error');
+  console.error(util.inspect(error));
 };
 
 StaticServlet.prototype.sendMissing_ = function(req, res, path) {
-  path = path.substring(1);
+  path = path.substring(STATIC_ROOT.length);
   res.writeHead(404, {
       'Content-Type': 'text/html'
   });
@@ -128,11 +137,11 @@ StaticServlet.prototype.sendMissing_ = function(req, res, path) {
     ' was not found on this server.</p>'
   );
   res.end();
-  util.puts('404 Not Found: ' + path);
+  console.log('404 Not Found: ' + path);
 };
 
 StaticServlet.prototype.sendForbidden_ = function(req, res, path) {
-  path = path.substring(1);
+  path = path.substring(STATIC_ROOT.length);
   res.writeHead(403, {
       'Content-Type': 'text/html'
   });
@@ -144,7 +153,7 @@ StaticServlet.prototype.sendForbidden_ = function(req, res, path) {
     escapeHtml(path) + ' on this server.</p>'
   );
   res.end();
-  util.puts('403 Forbidden: ' + path);
+  console.log('403 Forbidden: ' + path);
 };
 
 StaticServlet.prototype.sendRedirect_ = function(req, res, redirectUrl) {
@@ -161,7 +170,7 @@ StaticServlet.prototype.sendRedirect_ = function(req, res, redirectUrl) {
     '">here</a>.</p>'
   );
   res.end();
-  util.puts('301 Moved Permanently: ' + redirectUrl);
+  console.log('301 Moved Permanently: ' + redirectUrl);
 };
 
 StaticServlet.prototype.sendFile_ = function(req, res, path) {
@@ -214,7 +223,7 @@ StaticServlet.prototype.sendDirectory_ = function(req, res, path) {
 };
 
 StaticServlet.prototype.writeDirectoryIndex_ = function(req, res, path, files) {
-  path = path.substring(1);
+  path = path.substring(STATIC_ROOT.length);
   res.writeHead(200, {
     'Content-Type': 'text/html'
   });
